@@ -29,19 +29,12 @@ def get_mileage() -> float:
             return n
 
         except (AssertionError, ValueError) as error:
-            print(f"{type(error).__name__}: {error}")
+            print(f"{type(error).__name__}: {error}", file=sys.stderr)
             continue
 
         except (EOFError, KeyboardInterrupt):
             print("input canceled.")
             sys.exit(0)
-
-
-def get_Price(df: dict, mileage: float):
-    """get the estimate price for the mileage inputed by user."""
-    mileageNorm = (mileage - df["min_km"]) / (df["max_km"] - df["min_km"])
-    estimatedPrice = df["theta0"] + (df["theta1"] * mileageNorm)
-    print(estimatedPrice)
 
 
 def load_parameters(filepath: str) -> dict:
@@ -50,8 +43,8 @@ def load_parameters(filepath: str) -> dict:
     path = Path(filepath)
     if not path.exists():
         print(
-            "Notice: 'save_data.json' not found."
-            "Using default parameters (0, 0)."
+            "Notice: 'save_data.json' not found. "
+            "Using default parameters (0, 0).", file=sys.stderr
             )
         return {"theta0": 0.0, "theta1": 0.0, "min_km": 0.0, "max_km": 1.0}
 
@@ -59,21 +52,18 @@ def load_parameters(filepath: str) -> dict:
         with open(path, "r") as f:
             data = json.load(f)
             required_keys = {"theta0", "theta1", "min_km", "max_km"}
-            path.unlink(missing_ok=True)
             if not required_keys.issubset(data.keys()):
                 raise ValueError("JSON file is missing required parameters.")
             return data
 
     except json.JSONDecodeError:
         print(
-            "Error: 'save_data.json' is corrupted or malformed."
-            "Using default parameters."
+            "Error: 'save_data.json' is corrupted or malformed. "
+            "Using default parameters.", file=sys.stderr
             )
-        path.unlink(missing_ok=True)
         return {"theta0": 0.0, "theta1": 0.0, "min_km": 0.0, "max_km": 1.0}
     except (PermissionError, Exception) as error:
-        print(f"Error loading parameters: {error}")
-        path.unlink(missing_ok=True)
+        print(f"Error loading parameters: {error}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -128,6 +118,10 @@ def main():
     estimated_price = data["theta0"] + (data["theta1"] * km_norm)
 
     if estimated_price < 0:
+        print(
+            f"Notice: model predicts {estimated_price:,.2f} € "
+            "(mileage out of data range), price set to 0.", file=sys.stderr
+            )
         estimated_price = 0.0
 
     print(

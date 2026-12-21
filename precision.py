@@ -14,16 +14,19 @@ def main():
     path = Path("save_data.json")
     if not path.exists():
         print(
-            "Error: 'save_data.json' not found."
-            "Please run 'train.py' first."
+            "Error: 'save_data.json' not found. "
+            "Please run 'train.py' first.", file=sys.stderr
             )
-        return
+        sys.exit(1)
 
     try:
         with open(path, "r") as f:
             data = json.load(f)
+        required_keys = {"theta0", "theta1", "min_km", "max_km"}
+        if not isinstance(data, dict) or not required_keys.issubset(data):
+            raise ValueError("JSON file is missing required parameters.")
     except (json.JSONDecodeError, PermissionError, Exception) as error:
-        print(f"{type(error).__name__}: {error}")
+        print(f"{type(error).__name__}: {error}", file=sys.stderr)
         sys.exit(1)
 
     df = load_csv("data.csv")

@@ -29,11 +29,11 @@ def load_csv(path: str) -> pd.DataFrame:
     except (TypeError, ValueError, KeyError,
             FileNotFoundError, PermissionError,
             IsADirectoryError) as error:
-        print(f"{type(error).__name__}: {error}")
+        print(f"{type(error).__name__}: {error}", file=sys.stderr)
         sys.exit(1)
 
     except Exception as error:
-        print(f"Unexpected error loading file: {error}")
+        print(f"Unexpected error loading file: {error}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -51,12 +51,21 @@ def saveData(theta0: float, theta1: float, max_km: int, min_km: int) -> None:
             json.dump(data, f, indent=4)
 
     except (PermissionError, OSError, IsADirectoryError) as error:
-        print(f"{type(error).__name__}: Failed to save data: {error}")
+        print(
+            f"{type(error).__name__}: Failed to save data: {error}",
+            file=sys.stderr
+            )
         sys.exit(1)
 
 
 def norm_value(df: pd.DataFrame) -> pd.DataFrame:
     """Normalize km value to value between 0, 1."""
+    if df["km"].max() == df["km"].min():
+        print(
+            "ValueError: all km values are identical, cannot train.",
+            file=sys.stderr
+            )
+        sys.exit(1)
     df["km_norm"] = (df["km"] - df["km"].min()) / (df["km"].max()
                                                    - df["km"].min())
     return df
@@ -79,13 +88,12 @@ def learning(df: pd.DataFrame):
         delta_theta1 = abs(theta1 - tmp_theta1)
 
         theta0, theta1 = tmp_theta0, tmp_theta1
+        if x % 100 == 0:
+            print(f"iteration {x}: theta0={theta0:.2f} theta1={theta1:.2f}")
         if delta_theta0 < precision and delta_theta1 < precision:
             print(f"convergence attempt at iteration {x}")
             break
-    print(
-        f"tmp_theta0: {tmp_theta0} tmp_theta1: {tmp_theta1},"
-        f"{tmp_theta0 + tmp_theta1}"
-        )
+    print(f"theta0: {theta0} theta1: {theta1}")
     saveData(theta0, theta1, df["km"].max(), df["km"].min())
 
 
@@ -96,8 +104,6 @@ def main():
     df = load_csv("data.csv")
 
     df = norm_value(df)
-
-    print(df)
 
     learning(df)
 
